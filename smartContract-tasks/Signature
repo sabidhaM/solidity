@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
+
+contract SignatureVerifier {
+    using ECDSA for bytes32;
+    using MessageHashUtils for bytes32;
+
+    function verify(
+        address expectedSigner,
+        bytes32 rawHash,
+        bytes memory signature
+    ) external pure returns (bool) {
+
+        bytes32 ethSignedHash =
+            MessageHashUtils.toEthSignedMessageHash(rawHash);
+
+        address recovered = ECDSA.recover(
+            ethSignedHash,
+            signature
+        );
+
+        return recovered == expectedSigner;
+    }
+}
