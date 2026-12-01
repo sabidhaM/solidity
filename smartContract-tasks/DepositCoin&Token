@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+interface IERC20 {
+    event Transfer(address indexed from, address indexed to, uint256 value);
+    event Approval(
+        address indexed owner,
+        address indexed spender,
+        uint256 value
+    );
+
+    function totalSupply() external view returns (uint256);
+    function balanceOf(address account) external view returns (uint256);
+    function transfer(address to, uint256 value) external returns (bool);
+    function allowance(
+        address owner,
+        address spender
+    ) external view returns (uint256);
+    function approve(address spender, uint256 value) external returns (bool);
+    function transferFrom(
+        address from,
+        address to,
+        uint256 value
+    ) external returns (bool);
+}
+
+contract FundManager {
+    IERC20 public token;
+    address public owner;
+
+    event Deposit(address tokenAddress, address from, uint256 amount);
+    event Withdraw(address tokenAddress, address to, uint256 amount);
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "ont the owner");
+        _;
+    }
+
+    function deposit(address tokenAddress, uint256 amount) public payable {
+        require(amount > 0, "Should be greater than zero");
+
+        if (tokenAddress == address(0)) {
+            require(amount == msg.value, "Invalid amount");
+            emit Deposit(tokenAddress, msg.sender, amount);
+        } else {
+            IERC20(tokenAddress).transferFrom(
+                msg.sender,
+                address(this),
+                amount
+            );
+            emit Deposit(tokenAddress, msg.sender, amount);
+        }
+    }
+
+    function withdraw(address tokenAddress, uint256 amount) public onlyOwner {
+        require(amount > 0, "Should be greater than zero");
+
+        if (tokenAddress == address(0)) {
+            require(
+                IERC20(tokenAddress).balanceOf(address(this)) >= amount,
+                "Insufficient eth balance"
+            );
+            payable(msg.sender).transfer(amount);
+            emit Withdraw(tokenAddress, msg.sender, amount);
+        } else {
+            require(
+                tokenAddress.balance >= amount,
+                "Insufficient token balance"
+            );
+            IERC20(tokenAddress).transfer(msg.sender, amount);
+            emit Withdraw(tokenAddress, msg.sender, amount);
+        }
+    }
+}
