@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract ERC1155 {
+    address public owner;
+    string public tokenName;
+
+    mapping(address => mapping(uint256 => uint256)) public balance;
+
+    event TransferSingle(
+        address indexed from,
+        address indexed to,
+        uint256 id,
+        uint256 amount
+    );
+
+    constructor(string memory _tokenName) {
+        owner = msg.sender;
+        tokenName = _tokenName;
+    }
+    modifier onlyOwner() {
+        require(msg.sender == owner, "not the owner");
+        _;
+    }
+
+    function mint(address to, uint256 id, uint256 amount) public onlyOwner {
+        require(to != address(0), "Invalid address");
+        require(amount > 0, "should be grater than zero");
+        balance[to][id] += amount;
+        emit TransferSingle(address(0), to, id, amount);
+    }
+
+    function mintBatch(
+        address to,
+        uint256[] memory ids,
+        uint256[] memory amounts
+    ) public onlyOwner {
+        require(to != address(0), "Invalid address");
+        require(ids.length == amounts.length, "length mismatch");
+
+        for (uint256 i = 0; i < ids.length; i++) {
+            require(amounts[i] > 0, "Invalid amount");
+
+            balance[to][ids[i]] += amounts[i];
+
+            emit TransferSingle(address(0), to, ids[i], amounts[i]);
+        }
+    }
+
+    function burn(uint256 tokenId, uint256 amount) public {
+        require(balance[msg.sender][tokenId] >= amount, "Insufficient balance");
+        require(amount > 0, "Amount must be greater than zero");
+        balance[msg.sender][tokenId] -= amount;
+        emit TransferSingle(msg.sender, address(0), tokenId, amount);
+    }
+
+    function transfer(address to, uint256 id, uint256 amount) public {
+        require(balance[msg.sender][id] >= amount, "Insufficient balance");
+        require(to != address(0), "Invalid address");
+        require(amount > 0, "Amount must be greater than zero");
+        balance[msg.sender][id] -= amount;
+        balance[to][id] += amount;
+        emit TransferSingle(msg.sender, to, id, amount);
+    }
+}
