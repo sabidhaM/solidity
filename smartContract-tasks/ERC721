@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract ERC721 {
+    address public owner;
+    string public tokenName;
+    string public tokenSymbol;
+
+    mapping(uint256 => address) public ownerOf;
+    mapping(address => uint256) public balanceOf;
+    mapping(uint256 => address) public getApproved;
+    mapping(address => mapping(address => bool)) public isApprovedForAll;
+
+    event Transfer(
+        address indexed from,
+        address indexed to,
+        uint256 indexed tokenId
+    );
+
+    event Approved(
+        address indexed from,
+        address indexed to,
+        uint256 indexed tokenId
+    );
+
+    constructor(string memory _tokenName, string memory _tokenSymbol) {
+        owner = msg.sender;
+        tokenName = _tokenName;
+        tokenSymbol = _tokenSymbol;
+    }
+    modifier onlyOwner() {
+        require(msg.sender == owner, "not the owner");
+        _;
+    }
+
+    function mint(address to, uint256 tokenId) public onlyOwner {
+        require(ownerOf[tokenId] == address(0), "Token already exists");
+        require(to != address(0), "address invalid");
+        ownerOf[tokenId] = to;
+        balanceOf[to] += 1;
+        emit Transfer(address(0), to, tokenId);
+    }
+
+    function transfer(address to, uint256 tokenId) public {
+        require(
+            ownerOf[tokenId] == msg.sender ||
+                getApproved[tokenId] == msg.sender ||
+                isApprovedForAll[ownerOf[tokenId]][msg.sender],
+            "Not authorized"
+        );
+        require(to != address(0), "Invalid address");
+        address currentOwner =
+    ownerOf[tokenId];
+        balanceOf[currentOwner] -= 1;
+        balanceOf[to] += 1;
+        ownerOf[tokenId] = to;
+        delete getApproved[tokenId];
+        emit Transfer(msg.sender, to, tokenId);
+    }
+
+    function burn(uint256 tokenId) public {
+        require(ownerOf[tokenId] == msg.sender, "not the owner");
+        delete ownerOf[tokenId];
+        delete getApproved[tokenId];
+        balanceOf[msg.sender] -= 1;
+        emit Transfer(msg.sender, address(0), tokenId);
+    }
+
+    function approve(address to, uint256 tokenId) public {
+        require(ownerOf[tokenId] == msg.sender, "not the owner");
+        require(to != address(0), "Invalid address");
+        getApproved[tokenId] = to;
+        emit Approved(msg.sender, to, tokenId);
+    }
+    function setApprovalForAll(address operator, bool approved) public {
+        require(operator != address(0), "Invalid operator");
+
+        isApprovedForAll[msg.sender][operator] = approved;
+    }
+}
